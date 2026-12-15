@@ -76,7 +76,17 @@ select,input,textarea{background:var(--card);border:2px solid var(--line);border
 <div class="row"><div id="sws"></div></div>
 <div class="row"><button class="btn ghost" id="del" style="display:none">삭제</button><span style="flex:1"></span><button class="btn ghost" id="cancel">취소</button><button class="btn" id="save">붙이기</button></div>
 </div></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
+const firebaseConfig={
+ apiKey:"AIzaSyBPWOB63xaQtLXKZo_kkqcg9uzmKLWAFDo",
+ authDomain:"cristmasrollpaper.firebaseapp.com",
+ projectId:"cristmasrollpaper",
+ storageBucket:"cristmasrollpaper.firebasestorage.app",
+ messagingSenderId:"1035673971840",
+ appId:"1:1035673971840:web:6481804bbc244b131b0a65"
+};
 const COLORS=['#ffe9a8','#ffd3d3','#cfe9d6','#d3e4f7','#e6d6f2','#ffdcb8'];
 const PEN=['#5b4636','#e57373','#f2a65a','#7bb98a','#6aa6d6','#b58ad6','#fffaf0'];
 const BOX=['#f4b6b6','#b9dcc3','#b7d3ee','#f7d28f','#d9c3ec','#f6c3a3','#a9d9d3','#f2b9d3'];
@@ -197,10 +207,10 @@ $('#del').onclick=async()=>{const b=$('#del');
  if(db){try{await db.doc('notes/'+id).delete()}catch(e){toast('삭제에 실패했어요'+em(e))}finally{delete gone[id]}}};
 async function saveNames(){if(db){try{await db.doc('config/people').set({names})}catch(e){toast('이름 저장에 실패했어요'+em(e))}}}
 (async()=>{render();
- try{db=await claude.use('db')}catch(e){db=null}
- if(!db){$('#warn').innerHTML='<div class="warn">⚠️ 지금은 저장소에 연결되지 않아 이 화면에서만 임시로 동작해요.</div>';return}
- db.collection('notes').onSnapshot(s=>{notes=s.docs.map(d=>d.data()).filter(x=>!gone[x.id]).map(x=>dirty[x.id]||x);if(!busy&&!document.querySelector('.modal.on')&&!editing)render()},()=>{});
- db.collection('strokes').onSnapshot(s=>{const l=s.docs.map(d=>d.data()).filter(x=>!goneS[x.id]);const ids=new Set(l.map(x=>x.id));strokes=l.concat(Object.values(pendS).filter(p=>!ids.has(p.id)));if(view!==null&&!busy)drawAll()},()=>{});
- db.doc('config/people').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().names)){names=s.data().names;if(!editing&&!busy)render()}},()=>{});
+ try{firebase.initializeApp(firebaseConfig);db=firebase.firestore()}
+ catch(e){$('#warn').appendChild(el('div','warn','⚠️ Firebase 연결에 실패했어요'+em(e)));return}
+ db.collection('notes').onSnapshot(s=>{notes=s.docs.map(d=>d.data()).filter(x=>!gone[x.id]).map(x=>dirty[x.id]||x);if(!busy&&!document.querySelector('.modal.on')&&!editing)render()},e=>toast('편지를 불러오지 못했어요'+em(e)));
+ db.collection('strokes').onSnapshot(s=>{const l=s.docs.map(d=>d.data()).filter(x=>!goneS[x.id]);const ids=new Set(l.map(x=>x.id));strokes=l.concat(Object.values(pendS).filter(p=>!ids.has(p.id)));if(view!==null&&!busy)drawAll()},e=>toast('그림을 불러오지 못했어요'+em(e)));
+ db.doc('config/people').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().names)){names=s.data().names;if(!editing&&!busy)render()}},e=>toast('이름을 불러오지 못했어요'+em(e)));
 })();
 </script></body></html>
